@@ -122,7 +122,7 @@ let post = base.Post(
 				["pre", ["class", "triple-quote go"], [
 					"const db = getDb(\"...\")",
 					"// Create new user",
-					"const u = {username: \"jdoe\", email: \"jdoe@example.com\", id: 100}",
+					"const u = {username: \"jdoe\", email: \"<!--email_off-->jdoe@example.com<!--/email_off-->\", id: 100}",
 					"// Store new user in the database",
 					"db.objects.users[u.username] = u",
 					"// Commit the changes to the database",
@@ -326,7 +326,7 @@ const rootObj = {
 const store = wrapObject(null, null, {})
 
 // Create new user
-const user = {username: 'jdoe', email: 'jdoe@example.com', name: 'John Doe', id: 100}
+const user = {username: 'jdoe', email: '<!--email_off-->jdoe@example.com<!--/email_off-->', name: 'John Doe', id: 100}
 
 // Add new user
 store.objects.users = {}
@@ -336,7 +336,7 @@ store.objects.users[user.username] = user
 console.log(store.objects.users.jdoe.email)
 
 // Change user email and print
-store.objects.users.jdoe.email = 'jdoe2@example.com'
+store.objects.users.jdoe.email = '<!--email_off-->jdoe2@example.com<!--/email_off-->'
 console.log(store.objects.users.jdoe.email)
 
 // Revert last change and print email again

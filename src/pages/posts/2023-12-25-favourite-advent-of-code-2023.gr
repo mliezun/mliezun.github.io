@@ -459,7 +459,7 @@ let post = base.Post(
             "",
             "# Store number of button presses in a global variable",
             "ITERATIONS = 0",
-            "# Store <em>high</em> pulses for target modules",
+            "# Store high pulses for target modules",
             "OUT_PULSES = defaultdict(list)",
             "",
             "class Conjunction(Module):",
