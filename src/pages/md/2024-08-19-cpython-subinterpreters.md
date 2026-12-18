@@ -47,7 +47,7 @@ In main interpreter:
 In a subinterpreter:
 
 ```text
-&lt;HttpStatusCode.OK: 200&gt;
+<HttpStatusCode.OK: 200>
 ```
 
 I managed to track down the enum that was causing this. Then I crafted some code to try to reproduce the error in a standard Python interpreter.
@@ -72,7 +72,7 @@ exec(script)
 
 interp_id = interpreters.create(isolated=False)
 interpreters.run_string(interp_id, script)
-# Output: &lt;MyEnum.DATA: 1&gt;, Expected: 1
+# Output: <MyEnum.DATA: 1>, Expected: 1
 ```
 
 That piece of code executes the same python code in both the main interpreter and a freshly created subinterpreter. The output should be the same, but it's not. The problem was independent of running with a separate GIL or with the same GIL.
@@ -84,7 +84,7 @@ In main interpreter:
 ```python
 ...
 print(MyEnum.DATA.__str__)
-# Output: &lt;method-wrapper '__repr__' of MyEnum object at 0x7f9a09a2e910&gt;
+# Output: <method-wrapper '__repr__' of MyEnum object at 0x7f9a09a2e910>
 ```
 
 In subinterpreter:
@@ -92,7 +92,7 @@ In subinterpreter:
 ```python
 ...
 print(MyEnum.DATA.__str__)
-# Output: &lt;method-wrapper '__str__' of MyEnum object at 0x7f9a099a5e90&gt;
+# Output: <method-wrapper '__str__' of MyEnum object at 0x7f9a099a5e90>
 ```
 
 In the main interpreter the method wraps `__repr__`.
@@ -130,11 +130,11 @@ script = """print(int.__str__)"""
 
 
 exec(script)
-# Output: &lt;slot wrapper '__str__' of 'object' objects&gt;
+# Output: <slot wrapper '__str__' of 'object' objects>
 
 interp_id = interpreters.create()
 interpreters.run_string(interp_id, script)
-# Output: &lt;slot wrapper '__str__' of 'int' objects&gt;
+# Output: <slot wrapper '__str__' of 'int' objects>
 ```
 
 Having the exact commit where this problem was introduced and a concise way of seeing what the underlying problem is, I decided to give it a try to fix the issue myself. Diving into the CPython codebase.
@@ -173,7 +173,7 @@ Another group of changes in the `typeobject.c` file was a lot of functions that 
 static inline PyObject *
 lookup_tp_dict(PyTypeObject *self)
 {
-+   if (self->tp_flags &amp; _Py_TPFLAGS_STATIC_BUILTIN) {
++   if (self->tp_flags & _Py_TPFLAGS_STATIC_BUILTIN) {
 +       PyInterpreterState *interp = _PyInterpreterState_GET();
 +       static_builtin_state *state = _PyStaticType_GetState(interp, self);
 +       assert(state != NULL);
@@ -235,7 +235,7 @@ It boils down to adding this function:
 static int
 fix_builtin_slot_wrappers(PyTypeObject *self, PyInterpreterState *interp)
 {
-    assert(self->tp_flags &amp; _Py_TPFLAGS_STATIC_BUILTIN);
+    assert(self->tp_flags & _Py_TPFLAGS_STATIC_BUILTIN);
     assert(!_Py_IsMainInterpreter(interp));
 
     // Getting subinterpreter state
@@ -256,9 +256,9 @@ fix_builtin_slot_wrappers(PyTypeObject *self, PyInterpreterState *interp)
     }
     Py_ssize_t i = 0;
     PyObject *key, *value;
-    while (PyDict_Next(state->tp_dict, &amp;i, &amp;key, &amp;value)) {
+    while (PyDict_Next(state->tp_dict, &i, &key, &value)) {
         if (!PyDict_Contains(main_state->tp_dict, key)) {
-            if (PyList_Append(keys_to_remove, key) &lt; 0) {
+            if (PyList_Append(keys_to_remove, key) < 0) {
                 goto finally;
             }
         }
@@ -267,9 +267,9 @@ fix_builtin_slot_wrappers(PyTypeObject *self, PyInterpreterState *interp)
     // Go through keys_to_remove and remove those attributes from
     // the base type in the subinterpreter.
     Py_ssize_t list_size = PyList_Size(keys_to_remove);
-    for (Py_ssize_t i = 0; i &lt; list_size; i++) {
+    for (Py_ssize_t i = 0; i < list_size; i++) {
         PyObject* key = PyList_GetItem(keys_to_remove, i);
-        if (PyDict_DelItem(state->tp_dict, key) &lt; 0) {
+        if (PyDict_DelItem(state->tp_dict, key) < 0) {
             goto finally;
         }
     }
@@ -286,7 +286,7 @@ Then at the end of `type_ready()`, call that function for builtin types and only
 
 
 ```C
-    if (type->tp_flags &amp; _Py_TPFLAGS_STATIC_BUILTIN) {
+    if (type->tp_flags & _Py_TPFLAGS_STATIC_BUILTIN) {
         PyInterpreterState *interp = _PyInterpreterState_GET();
         if (!_Py_IsMainInterpreter(interp)) {
             if (fix_builtin_slot_wrappers(type, interp) < 0) {

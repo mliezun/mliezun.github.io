@@ -175,6 +175,9 @@ fn parseCodeBlock(content) {
 	if lang == "mermaid" {
 		return ["div", ["class", "mermaid"], [code]]
 	}
+	code = u.replace(code, "&", "&amp;")
+	code = u.replace(code, "<", "&lt;")
+	code = u.replace(code, ">", "&gt;")
 	return ["pre", ["class", "triple-quote " + lang], [code]]
 }
 

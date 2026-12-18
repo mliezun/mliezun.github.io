@@ -45,12 +45,12 @@ pub fn embed_file(compiled_script: String, output_binary: String) {
     // Get the path of the current executable (Grotsky interpreter)
     let exe_path = env::current_exe().unwrap();
     let mut exe_contents = read(exe_path).unwrap();
-    let pattern = &amp;EMBEDDED_MARKER.magic_pattern;
+    let pattern = &EMBEDDED_MARKER.magic_pattern;
 
     // Find the magic pattern inside the executable. Given that is a static
     // variable with a value defined at compile time, it has to be stored in
     // the binary, we can find it and switch the `is_embedded` flag.
-    if let Some(pos) = find_position(&amp;exe_contents, pattern) {
+    if let Some(pos) = find_position(&exe_contents, pattern) {
         // We defined the Marker struct with a C representation
         // which means that right after the magic PATH we have a byte
         // that indicates if the interpreter is running in embedded mode or not.
@@ -64,7 +64,7 @@ pub fn embed_file(compiled_script: String, output_binary: String) {
 
         // Now we read the compiled code and add it to the end of the new executable.
         let mut compiled_content = read(compiled_script).unwrap();
-        exe_contents.append(&amp;mut compiled_content);
+        exe_contents.append(&mut compiled_content);
 
         // We write a single file with the bytecode concatenated at the end.
         write(output_binary, exe_contents).unwrap();
@@ -72,12 +72,12 @@ pub fn embed_file(compiled_script: String, output_binary: String) {
 }
 
 // Function to find the position of magic pattern in a stream of bytes
-fn find_position(haystack: &amp;Vec<u8>, needle: &amp;[u8; 512]) -> Option<usize> {
+fn find_position(haystack: &Vec<u8>, needle: &[u8; 512]) -> Option<usize> {
     if haystack.len() < needle.len() {
         return None;
     }
     for i in 0..=haystack.len() - needle.len() {
-        if &amp;haystack[i..i + needle.len()] == needle.as_ref() {
+        if &haystack[i..i + needle.len()] == needle.as_ref() {
             return Some(i);
         }
     }
@@ -94,7 +94,7 @@ read the embedded bytecode and execute it.
 
 ```rust
 pub fn is_embedded() -> bool {
-    let embedded_indicator = &amp;EMBEDDED_MARKER.is_embedded as *const u8;
+    let embedded_indicator = &EMBEDDED_MARKER.is_embedded as *const u8;
     unsafe {
         // Need to perform this trick to read the actual memory location.
         // Otherwise during compilation Rust does static analysis and assumes
@@ -119,23 +119,23 @@ pub fn execute_embedded() {
     interpreter::set_absolute_path(exe_path.clone().to_str().unwrap().to_string());
 
     let exe_contents = read(exe_path).unwrap();
-    let pattern = &amp;EMBEDDED_MARKER.magic_pattern;
+    let pattern = &EMBEDDED_MARKER.magic_pattern;
 
     // The offset is 512 because that's the size of the magic pattern
     let offset: usize = 512;
 
     // Find first match (original)
-    let first_match = find_position(&amp;exe_contents, pattern).unwrap();
+    let first_match = find_position(&exe_contents, pattern).unwrap();
 
     // We try to find the second mark by reading what comes after the first one
-    let remaining = &amp;exe_contents[first_match+offset..].to_vec();
+    let remaining = &exe_contents[first_match+offset..].to_vec();
     let pos = find_position(remaining, pattern).unwrap();
 
     // The bytecode is located right after the second mark
-    let compiled_content = &amp;remaining[pos+offset..];
+    let compiled_content = &remaining[pos+offset..];
     
     // Run interpreter from bytecode
-    if !interpreter::run_interpreter_from_bytecode(&amp;compiled_content) {
+    if !interpreter::run_interpreter_from_bytecode(&compiled_content) {
         println!("Could not read embedded script");
         exit(1);
     }
