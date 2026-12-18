@@ -26,8 +26,12 @@ In that period of 15 months I tried putting the following prompt through differe
 ```md
 This project is called Grotsky a toy programming language whose interpreter is written in Rust.
 
-To compile test and run benchmarks do:
-<list-of-commands>
+To compile, test and run benchmarks do:
+- Compile: `make grotsky-rs`
+- Run unit tests: `cargo test`
+- Run conformance tests: `make test_grotsky-rs`
+- Run integration test: `make test_integration`
+- Run benchmarks: `make benchmark_loop`, `make benchmark_fib` and `make benchmark_objects`
 
 I want to optimize performance, since the current interpreter is very slow.
 
